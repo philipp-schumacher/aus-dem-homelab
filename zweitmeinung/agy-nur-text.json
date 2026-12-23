@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "command(*)",
+      "read_file(*)",
+      "write_file(*)",
+      "edit_file(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "send_message(*)",
+      "schedule(*)",
+      "invoke_subagent(*)",
+      "define_subagent(*)",
+      "manage_subagents(*)"
+    ]
+  }
+}
