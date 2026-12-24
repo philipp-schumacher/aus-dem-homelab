@@ -29,8 +29,8 @@ git diff | ./zweitmeinung.sh codex
    ```bash
    git clone https://github.com/philipp-schumacher/aus-dem-homelab.git ~/aus-dem-homelab
    mkdir -p ~/mein-agent
-   cp ~/aus-dem-homelab/zweitmeinung/{zweitmeinung.sh,agy-nur-text.json,bild.sh} ~/mein-agent/
-   chmod +x ~/mein-agent/{zweitmeinung,bild}.sh
+   cp ~/aus-dem-homelab/zweitmeinung/{zweitmeinung.sh,zielabgleich.sh,agy-nur-text.json,bild.sh} ~/mein-agent/
+   chmod +x ~/mein-agent/{zweitmeinung,zielabgleich,bild}.sh
    ```
    Hast du das Repo schon geholt, reicht `git -C ~/aus-dem-homelab pull`.
 3. **Ausprobieren**, mit deinem Kollegen:
@@ -59,6 +59,49 @@ Jeder Aufruf beginnt ohne Gedächtnis, darum gehört alles Nötige in die Eingab
 
 Das Skript holt Antworten als Text. Die Kollegen sollen nicht selbst in deinem Projekt schreiben, dafür sind ihre Rechte
 eingeschränkt: Die Umsetzung bleibt bei Claude, und die Freigabe bei dir.
+
+## Ist es das, was ich bestellt habe?
+
+Ein Modell kann sauberen Code liefern und trotzdem am Auftrag vorbeibauen: Etwas fehlt, ein Wert stimmt nicht, oder es ist
+mehr geändert als verlangt. Dafür gibt es eine eigene Rolle, hier «Tasky» genannt. Sie kennt den Gesprächsverlauf nicht und vergleicht nur zwei
+Dinge, deinen Auftrag und das Ergebnis.
+
+Der Auftrag kommt in deinen Worten in eine Datei, bevor die Arbeit beginnt. Zum Beispiel `auftrag.md`:
+
+```text
+Ergänze backup.sh: Backups, die älter als 14 Tage sind, sollen gelöscht werden. Schreib das auch in die README.
+```
+
+Nach der Arbeit, im selben Repo, vergleicht [`zielabgleich.sh`](zielabgleich.sh) den Auftrag mit den vorgemerkten Änderungen:
+
+```bash
+git add backup.sh README.md
+~/mein-agent/zielabgleich.sh codex
+```
+
+Im Test mit drei eingebauten Fehlern kam (gekürzt):
+
+```text
+backup.sh, Zeile 3: -mtime +30 statt der verlangten 14 Tage.
+Die verlangte Ergänzung in der README fehlt.
+backup.sh, Zeile 4: Ein curl-Aufruf wurde hinzugefügt, der nicht verlangt war.
+ABWEICHUNG
+```
+
+Damit Claude das selbst macht, kommt in die `CLAUDE.md`:
+
+```markdown
+## Zielabgleich
+- Vor grösseren Arbeiten meinen Auftrag wörtlich nach `auftrag.md` schreiben, nicht in eigenen Worten.
+- Vor dem Commit im Repo die Änderungen mit `git add` vormerken, dann `~/mein-agent/zielabgleich.sh codex`.
+- Bei ABWEICHUNG korrigieren und nochmals prüfen, höchstens zweimal. Danach mich fragen.
+- Endet das Skript mit einem Fehler, gilt der Abgleich als nicht erfolgt.
+```
+
+`auftrag.md` gehört nicht ins Repo: mit `echo auftrag.md >> .gitignore` bleibt sie draussen. Diese Prüfung ersetzt die
+Suche nach Fehlern nicht. Sie sagt nur, ob das Bestellte geliefert wurde. Auch ein `ERFÜLLT` ist ein
+Hinweis und keine Freigabe: Ein Text in den Änderungen kann versuchen, das Modell zu täuschen. Nimm dafür eher `codex` oder `agy`: Ein kleines
+lokales Modell fand im Test die Fehler auch, meldete aber selbst bei korrekter Arbeit Abweichungen.
 
 ## Claude ruft selbst an
 
@@ -234,7 +277,8 @@ Codex behält nach eigener Auskunft eingebaute Werkzeuge, etwa für JavaScript.
 ## Was getestet ist
 
 Unter Linux, Dezember 2026: das Skript mit allen drei Kollegen und den Fehlerfällen, der Aufruf über einen eigenen Benutzer, über
-SSH mit eingeschränktem Schlüssel und aus dem Container. Noch nicht ganz durchgespielt sind Codex angemeldet im Container und
+SSH mit eingeschränktem Schlüssel und aus dem Container. Der Zielabgleich lief mit je einem korrekten und einem fehlerhaften
+Beispiel. Noch nicht ganz durchgespielt sind Codex angemeldet im Container und
 `bild.sh` mit angemeldetem Codex. Klappt etwas nicht: gern als Issue melden.
 
 ## Tipps
